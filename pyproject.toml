@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frameweave-local"
+version = "0.1.0"
+license = {file = "LICENSE"}
+description = "Local video restoration with measured retries and offline comparisons"
+requires-python = ">=3.11"
+dependencies = ["opencv-contrib-python-headless>=4.10,<5","numpy>=2,<3","requests>=2.32,<3"]
+[project.scripts]
+frameweave = "frameweave.cli:main"
+[tool.setuptools]
+packages = ["frameweave"]
+[tool.setuptools.package-data]
+frameweave = ["*.html"]

@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frameweave • 比對室</title>
+<style>
+*{box-sizing:border-box}body{background:#101518;color:#f3efe5;margin:auto;width:min(1080px,92%);font:16px system-ui;padding:32px 0}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}strong,small{font:600 13px monospace;letter-spacing:2px;color:#9ceaca}h1{font-size:clamp(26px,4vw,44px);letter-spacing:-1px;margin:24px 0 6px}p,footer{color:#acbbbe;font-size:14px}figure{position:relative;margin:24px 0 14px;border-radius:12px;overflow:hidden;background:#252d32}img{display:block;width:100%}#right{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x))}i{position:absolute;top:0;bottom:0;left:var(--x);width:2px;background:white;box-shadow:0 0 6px #000}input{position:absolute;inset:0;opacity:0;width:100%;margin:0;height:100%;cursor:ew-resize}figure:focus-within{outline:3px solid #9ceaca}b{position:absolute;top:14px;background:#101518dd;padding:5px 10px;border-radius:6px;font-size:12px;pointer-events:none}button,a{background:#222d31;color:#f3efe5;border:none;border-radius:8px;padding:11px 15px;cursor:pointer;text-decoration:none;font:600 14px system-ui}button.active,a{background:#9ceaca;color:#10221d}nav{justify-content:flex-start}footer{margin-top:26px;border-top:1px solid #354142;padding-top:20px}summary{cursor:pointer}pre{white-space:pre-wrap}
+</style>
+<header><strong>◩ FRAMEWEAVE</strong><a href="restored.mp4">播放成片 ↗</a></header>
+<h1>把同一幀拉開看</h1><p id="meta"></p>
+<figure style="--x:50%"><img id="left" alt="原片"><img id="right" alt="處理後"><i></i><input aria-label="原片與成片比較" type="range" value="50"><b style="left:14px">原片</b><b style="right:14px">修復</b></figure>
+<nav></nav><footer><span id="qc"></span><details><summary>查看判斷紀錄</summary><pre></pre></details></footer>
+<p>拖曳分隔線比對。預覽會縮放並壓縮，請播放成片確認細節。數值越小代表越接近原片，不代表畫質一定更好。</p>
+<script>
+const [r,shots]=__DATA__, $=s=>document.querySelector(s),last=r.attempts.at(-1)
+$('#meta').textContent=r.profile+'   /   '+r.scale+'×   ·   '+last.frames+' 幀   ·   '+r.input.fps+' fps   ·   '+(r.comfy?'ComfyUI + ':'')+(r.scale===2?'FSRCNN':'原尺寸')
+$('#qc').textContent='檢查通過   ·   最大亮度偏差 '+last.drift+'   ·   最大幀間變化差 '+last.jump+'   ·   第 '+r.attempts.length+' 次輸出'
+$('pre').textContent=JSON.stringify(r,null,2)
+$('input').oninput=e=>$('figure').style.setProperty('--x',e.target.value+'%')
+shots.forEach(([n,x,y],j)=>{const btn=document.createElement('button');btn.textContent='#'+n;btn.onclick=()=>{for(let b of document.querySelectorAll('button'))b.classList.toggle('active',b===btn);$('#left').src='data:image/jpeg;base64,'+x;$('#right').src='data:image/jpeg;base64,'+y};$('nav').append(btn);if(!j)btn.click()})
+</script></html>
