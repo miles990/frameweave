@@ -49,7 +49,9 @@ def main():
         cmd = sub.add_parser(key)
         cmd.add_argument("input", type=Path)
     cmd.add_argument("output", type=Path, help="new directory")
-    cmd.add_argument("--scale", type=int, choices=[1, 2], default=2)
+    cmd.add_argument(
+        "--scale", type=int, choices=[1, 2], help="default 2 or 1 with --no-ai"
+    )
     cmd.add_argument(
         "--profile", choices=["auto", "noise", "soft", "both", "clean"], default="auto"
     )
@@ -65,6 +67,9 @@ def main():
         default=9,
         help="maximum drift and temporal jump in luma units",
     )
+    cmd.add_argument(
+        "--no-ai", action="store_true", help="rules and classical filters only"
+    )
     a = p.parse_args()
     try:
         if a.action == "setup":
@@ -76,6 +81,10 @@ def main():
         else:
             if not 0 <= a.limit <= 255:
                 raise ValueError("Limit must be 0 to 255")
+            if a.no_ai and (a.comfy is not None or a.planner is not None):
+                raise ValueError("--no-ai disables external backends")
+            if a.scale is None:
+                a.scale = 1 if a.no_ai else 2
             engine.run(a)
     except Exception as e:
         print(f"frameweave: {e}", file=sys.stderr)

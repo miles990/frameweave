@@ -86,3 +86,40 @@ class Flow(unittest.TestCase):
             _, rate, sound = probe(dest / "restored.mp4")
             self.assertFalse(sound)
             self.assertEqual(str(rate), "30000/1001")
+
+    def test_photos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            x = np.zeros((95, 137, 4), np.uint8)
+            x[:, :, 3] = np.arange(137)
+            for ext in ["png", "jpg", "webp"]:
+                src = root / ("still." + ext)
+                cv.imwrite(str(src), x if ext == "png" else x[:, :, :3])
+                sp.run(
+                    ["frameweave", "run", src, root / ext, "--no-ai", "--scale", "2"],
+                    check=True,
+                    stdout=sp.DEVNULL,
+                )
+                image = cv.imread(str(root / ext / "restored.png"), cv.IMREAD_UNCHANGED)
+                self.assertEqual(image.shape[:2], (190, 274))
+                if ext == "png":
+                    self.assertTrue(
+                        np.array_equal(
+                            image[:, :, 3], cv.resize(x[:, :, 3], (274, 190))
+                        )
+                    )
+            self.assertNotEqual(
+                sp.run(
+                    [
+                        "frameweave",
+                        "run",
+                        src,
+                        root / "bad",
+                        "--no-ai",
+                        "--planner",
+                        "llm",
+                    ],
+                    capture_output=True,
+                ).returncode,
+                0,
+            )

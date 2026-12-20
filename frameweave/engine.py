@@ -9,6 +9,7 @@ import cv2 as cv
 import numpy as np
 
 from . import backends as be
+from . import stills
 
 
 def probe(path):
@@ -61,6 +62,25 @@ def choose(s):
 
 
 def inspect(path):
+    if path.suffix.lower() in (
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp",
+        ".bmp",
+        ".tiff",
+        ".tif",
+    ):
+        x, alpha = stills.read(path)
+        metrics = dict(zip(["noise", "laplacian"], np.round(stats(x), 2).tolist()))
+        return dict(
+            kind="photo",
+            width=x.shape[1],
+            height=x.shape[0],
+            alpha=alpha is not None,
+            metrics=metrics,
+            profile=choose(metrics),
+        )
     v, rate, sound = probe(path)
     cap = cv.VideoCapture(str(path))
     try:
@@ -108,8 +128,10 @@ def transform(x, plan, net, port, strength):
     if plan in ("soft", "both"):
         a = 0.48 * strength
         y = be.sharpen(port, y, a) if port else deblur(y, strength)
+    if net == "cubic":
+        return cv.resize(y, None, fx=2, fy=2, interpolation=cv.INTER_CUBIC)
     if net:
-        z = net.upsample(y)
+        z = stills.upscale(net, y)
         y = cv.addWeighted(
             z,
             strength,
@@ -254,13 +276,17 @@ def run(args):
             if args.planner
             else info["profile"]
         )
-    net = be.model() if args.scale == 2 else None
+    photo = info.get("kind") == "photo"
+    net = ("cubic" if args.no_ai else be.model()) if args.scale == 2 else None
+    if photo:
+        x, alpha = stills.read(src)
     if args.comfy and plan not in ("soft", "both"):
         print("No sharpening requested. ComfyUI skipped.")
     cv.setNumThreads(4)
     out.mkdir(parents=True, exist_ok=False)
     report = dict(
         limit=args.limit,
+        no_ai=args.no_ai,
         input=info,
         profile=plan,
         scale=args.scale,
@@ -271,9 +297,29 @@ def run(args):
     print(json.dumps(report), flush=True)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         for k, strength in enumerate([1, 0.45]):
-            path = Path(tmp) / f"{k}.mp4"
-            count = encode(src, path, info, plan, net, args.comfy, strength)
-            score, shots = audit(src, path, count, info)
+            if photo:
+                path = Path(tmp) / f"{k}.png"
+                y = stills.write(
+                    path, transform(x, plan, net, args.comfy, strength), alpha
+                )
+                small = cv.resize(
+                    y, (x.shape[1], x.shape[0]), interpolation=cv.INTER_AREA
+                )
+                drift = float(cv.absdiff(gray(small), gray(x)).mean())
+                score = dict(frames=1, drift=round(drift, 3), jump=0)
+                h, w = y.shape[:2]
+                size = (min(1600, w), max(1, int(h * min(1600, w) / w)))
+                shots = [
+                    [
+                        0,
+                        jpeg(cv.resize(x, size, interpolation=cv.INTER_CUBIC)),
+                        jpeg(cv.resize(y, size, interpolation=cv.INTER_AREA)),
+                    ]
+                ]
+            else:
+                path = Path(tmp) / f"{k}.mp4"
+                count = encode(src, path, info, plan, net, args.comfy, strength)
+                score, shots = audit(src, path, count, info)
             score.update(
                 strength=strength,
                 accepted=score["drift"] <= args.limit and score["jump"] <= args.limit,
@@ -282,11 +328,11 @@ def run(args):
             print(score, flush=True)
             (out / "report.json").write_text(json.dumps(report, indent=2))
             if score["accepted"]:
-                path.replace(out / "restored.mp4")
+                path.replace(out / ("restored.png" if photo else "restored.mp4"))
                 break
         else:
             raise ValueError(
-                "Quality gate failed twice. See report.json. No video promoted."
+                "Quality gate failed twice. See report.json. No output promoted."
             )
     page = Path(__file__).with_name("report.html").read_text(encoding="utf8")
     (out / "compare.html").write_text(

@@ -41,6 +41,18 @@ frameweave run input.mp4 runs/reference --profile clean --scale 1
 | HTTP 401 或非法回應 | 確認端口、金鑰、main 模型名稱。可移除 --planner 使用規則 |
 | ComfyUI 排隊或節點失敗 | 檢查相容節點與服務日誌。移除 --comfy 回到本機回投影 |
 | 可變幀率、交錯、HDR、音畫起點不同 | 先在剪輯軟體輸出對齊的固定幀率逐行 SDR 副本。幀率檢查只比較容器標示，不保證能辨識所有 VFR |
-| 長片或高解析度太慢 | 先試 5 秒短片、原尺寸和無外部節點的設定。未提供斷點續作或自動分塊 |
+| 長片或高解析度太慢 | 先試 5 秒短片、原尺寸和無外部節點的設定。未提供斷點續作 |
 
 只在有權處理的媒體上操作。此工具不提供遮罩補繪、解除遮蔽或臉部重建。避免處理來路不明的播放清單，請用自包含的本機影片。不要把 CLI 直接包成公開上傳服務。
+
+## 照片與免模型模式
+
+```sh
+frameweave inspect photo.jpg
+frameweave run photo.jpg runs/photo --no-ai
+frameweave run photo.jpg runs/classic --no-ai --scale 2
+frameweave run photo.jpg runs/neural --scale 2
+frameweave run input.mp4 runs/video --no-ai
+```
+
+JPEG、PNG、WebP、BMP、TIFF 支援單張 8-bit RGB、灰階或附透明度的影像。其他格式如 HEIC、RAW 請先另存為 sRGB PNG。輸出 restored.png，不複製 EXIF、GPS 或 ICC 描述檔，不做色彩管理。照片不需要 FFmpeg。若為照片，input.kind 為 photo，input 含 width、height、alpha、profile、metrics，沒有 fps。no_ai 為是否明確停用模型。--no-ai 預設倍率 1，可指定 2，不能同時指定 --planner 或 --comfy。取得安裝依賴後不用執行 setup。
