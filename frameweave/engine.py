@@ -265,17 +265,35 @@ def audit(src, dst, count, info):
     return dict(frames=n, drift=round(drift, 3), jump=round(jump, 3)), shots
 
 
+def analyze(src, planner=None, model=None, profile="auto"):
+    info = inspect(src)
+    m = info["metrics"]
+    use = planner and profile == "auto"
+    info["recommended"] = (
+        profile
+        if profile != "auto"
+        else be.advise(planner, m, model)
+        if use
+        else info["profile"]
+    )
+    info["requested_model"] = (
+        ("llm/main" if planner == "llm" else model) if use else None
+    )
+    info["observations"] = [
+        "平坦區噪點達門檻，建議降噪" if m["noise"] >= 4 else "平坦區噪點低於門檻",
+        "邊緣能量偏低，可能失焦或原本就少紋理"
+        if m["laplacian"] < 95
+        else "邊緣能量足夠，未觸發銳化規則",
+    ]
+    info["caution"] = "僅評估畫質，無法判斷缺失內容。建議先檢查細線與紋理。"
+    return info
+
+
 def run(args):
     src = args.input.resolve(strict=True)
     out = args.output
-    info = inspect(src)
-    plan = args.profile
-    if plan == "auto":
-        plan = (
-            be.advise(args.planner, info["metrics"], args.model)
-            if args.planner
-            else info["profile"]
-        )
+    info = analyze(src, args.planner, args.model, args.profile)
+    plan = info["recommended"]
     photo = info.get("kind") == "photo"
     net = ("cubic" if args.no_ai else be.model()) if args.scale == 2 else None
     if photo:

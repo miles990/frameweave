@@ -62,3 +62,13 @@ JPEG、PNG、WebP、BMP、TIFF 支援單張 8-bit RGB、灰階或附透明度的
 Mac 啟動器選「AI 放大 2×」後，可選自訂本機模型、規則規劃或已設定的 llm 主機指令。自訂欄位預填 gpt-astra-6.3 和 8800，請確認服務有這個 ID 且接受請求。若該服務需要金鑰，在已設定 FRAMEWEAVE_KEY 的終端機執行。無模型服務時請選規則規劃，仍可使用 FSRCNN。
 
 CLI 的 --model 僅配合 --planner PORT 和 auto 分類。模型識別字可用英數字與 . _ : / @ + -，最多 180 字元。requested_model 記錄送出的 ID，無法證明伺服器內部實際使用哪套權重。--planner llm 仍使用主機設定的 main，不能指定其他模型。模型只會選濾鏡，不能接收照片、指定新節點或補繪。請求失敗不會切換模型。
+
+## 先看分析再決定
+
+```sh
+frameweave inspect input.mp4
+frameweave inspect input.mp4 --planner 8800 --model my-local-model
+frameweave run input.mp4 runs/reviewed --profile noise
+```
+
+inspect 不寫成品。observations 列出量測對應的規則理由，並非模型的推理紀錄。profile 是規則選擇，recommended 是最後建議。兩者可能不同。若想完全沿用某次建議，將 recommended 的值放到 --profile，不需再呼叫模型。直接 run 也會先做相同分析，不需要安裝 Agent Skill。
