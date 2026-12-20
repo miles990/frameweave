@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 import subprocess as sp
 import sys
 from pathlib import Path
@@ -59,7 +60,9 @@ def main():
         "--comfy", type=int, metavar="PORT", help="use local ComfyUI for sharpening"
     )
     cmd.add_argument(
-        "--planner", metavar="PORT_OR_llm", help="local OpenAI-compatible main model"
+        "--planner",
+        metavar="PORT_OR_llm",
+        help="local OpenAI-compatible port or llm command",
     )
     cmd.add_argument(
         "--limit",
@@ -69,6 +72,9 @@ def main():
     )
     cmd.add_argument(
         "--no-ai", action="store_true", help="rules and classical filters only"
+    )
+    cmd.add_argument(
+        "--model", help=f"HTTP planner model (default {backends.DEFAULT_MODEL})"
     )
     a = p.parse_args()
     try:
@@ -81,6 +87,17 @@ def main():
         else:
             if not 0 <= a.limit <= 255:
                 raise ValueError("Limit must be 0 to 255")
+            if a.model is not None and (
+                not a.planner or a.planner == "llm" or a.profile != "auto"
+            ):
+                raise ValueError("--model requires --planner PORT and auto profile")
+            if a.planner and a.planner != "llm":
+                if not 1 <= int(a.planner) <= 65535:
+                    raise ValueError("Invalid planner port")
+                if a.model is None:
+                    a.model = backends.DEFAULT_MODEL
+                if not re.fullmatch(r"[a-zA-Z0-9._:/@+-]{1,180}", a.model):
+                    raise ValueError("Invalid model ID")
             if a.no_ai and (a.comfy is not None or a.planner is not None):
                 raise ValueError("--no-ai disables external backends")
             if a.scale is None:

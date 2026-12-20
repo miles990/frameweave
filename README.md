@@ -64,3 +64,12 @@ The benchmark requires the weights from `frameweave setup`. See [validation](doc
 ## License
 
 [MIT](LICENSE) for this project. External models, tools and user footage retain their own terms.
+
+## Choose the planner · 選擇規劃模型
+
+```sh
+frameweave run photo.jpg runs/planned --planner 8800
+frameweave run photo.jpg runs/custom --planner 8800 --model my-local-model
+```
+
+An optional local HTTP planner defaults to the requested ID `gpt-astra-6.3`. This is a configurable identifier, with no bundled model or assumption that the server supports it. Without --planner the CLI uses rules. The planner receives metrics only. FSRCNN performs neural enlargement. No cloud endpoint is configured.

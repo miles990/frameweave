@@ -19,6 +19,7 @@ if(r.input.kind==='photo'){
  $('#meta').textContent=r.profile+' · '+r.input.width+' × '+r.input.height+' → '+r.input.width*r.scale+' × '+r.input.height*r.scale+' · '+(r.scale===1?'原尺寸':r.no_ai?'Bicubic':'FSRCNN')
  $('#qc').textContent='檢查通過 · 平均亮度偏差 '+last.drift+' · 第 '+r.attempts.length+' 次輸出'
 }
+if(r.requested_model)$('#meta').textContent+=' · 規劃請求 '+r.requested_model
 $('pre').textContent=JSON.stringify(r,null,2)
 $('input').oninput=e=>$('figure').style.setProperty('--x',e.target.value+'%')
 shots.forEach(([n,x,y],j)=>{const btn=document.createElement('button');btn.textContent='#'+n;btn.onclick=()=>{for(let b of document.querySelectorAll('button'))b.classList.toggle('active',b===btn);$('#left').src='data:image/jpeg;base64,'+x;$('#right').src='data:image/jpeg;base64,'+y};$('nav').append(btn);if(!j)btn.click()})

@@ -123,3 +123,40 @@ class Flow(unittest.TestCase):
                 ).returncode,
                 0,
             )
+
+    def test_model_selection(self):
+        from frameweave.cli import main
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("frameweave.backends.local") as api,
+        ):
+            src = Path(tmp) / "test.png"
+            cv.imwrite(str(src), np.zeros((80, 90, 3), np.uint8))
+            api.return_value.json.return_value = {
+                "choices": [{"message": {"content": "clean"}}]
+            }
+            for model in ["gpt-astra-6.3", "sample/custom:7b"]:
+                dest = Path(tmp) / str(api.call_count)
+                flags = [] if model.startswith("gpt") else ["--model", model]
+                with patch(
+                    "sys.argv",
+                    [
+                        "frameweave",
+                        "run",
+                        str(src),
+                        str(dest),
+                        "--scale",
+                        "1",
+                        "--planner",
+                        "8800",
+                        *flags,
+                    ],
+                ):
+                    self.assertEqual(main(), 0)
+                self.assertEqual(api.call_args.kwargs["json"]["model"], model)
+                self.assertEqual(
+                    json.loads((dest / "report.json").read_text())["requested_model"],
+                    model,
+                )
+                self.assertNotIn(str(src), str(api.call_args))

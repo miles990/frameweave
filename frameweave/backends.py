@@ -62,15 +62,18 @@ def local(port, path, **kw):
         return r
 
 
-def advise(port, stats):
+DEFAULT_MODEL = "gpt-astra-6.3"
+
+
+def advise(port, stats, model=DEFAULT_MODEL):
     body = {
-        "model": "main",
+        "model": model,
         "temperature": 0,
         "max_tokens": 64,
         "messages": [
             {
                 "role": "user",
-                "content": "Choose one video filter profile. Reply with only clean (preserve), noise (bilateral denoise), soft (unsharp), both (denoise and sharpen). Noise above 4 suggests noise, laplacian variance below 95 suggests soft. Measurements: "
+                "content": "Choose one image filter profile. Reply with only clean (preserve), noise (bilateral denoise), soft (unsharp), both (denoise and sharpen). Noise above 4 suggests noise, laplacian variance below 95 suggests soft. Measurements: "
                 + str(stats),
             }
         ],

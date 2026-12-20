@@ -38,7 +38,7 @@ frameweave run input.mp4 runs/reference --profile clean --scale 1
 | 模型不符或 OpenCV 讀取錯誤 | 使用乾淨環境和專案依賴，避免同時安裝其他 cv2 套件。重新執行 setup。OpenCV 5.1 測試未能載入本專案的 TensorFlow 圖 |
 | 有明顯光暈或細線變形 | 比較 --profile noise 和 --scale 1，查看原尺寸成片 |
 | 超過兩次偏差檢查 | 檢閱 report.json，優先改用較保守的設定。不要用放寬門檻代替目視確認 |
-| HTTP 401 或非法回應 | 確認端口、金鑰、main 模型名稱。可移除 --planner 使用規則 |
+| HTTP 401 或非法回應 | 確認端口、金鑰、模型 ID。可移除 --planner 使用規則 |
 | ComfyUI 排隊或節點失敗 | 檢查相容節點與服務日誌。移除 --comfy 回到本機回投影 |
 | 可變幀率、交錯、HDR、音畫起點不同 | 先在剪輯軟體輸出對齊的固定幀率逐行 SDR 副本。幀率檢查只比較容器標示，不保證能辨識所有 VFR |
 | 長片或高解析度太慢 | 先試 5 秒短片、原尺寸和無外部節點的設定。未提供斷點續作 |
@@ -56,3 +56,9 @@ frameweave run input.mp4 runs/video --no-ai
 ```
 
 JPEG、PNG、WebP、BMP、TIFF 支援單張 8-bit RGB、灰階或附透明度的影像。其他格式如 HEIC、RAW 請先另存為 sRGB PNG。輸出 restored.png，不複製 EXIF、GPS 或 ICC 描述檔，不做色彩管理。照片不需要 FFmpeg。若為照片，input.kind 為 photo，input 含 width、height、alpha、profile、metrics，沒有 fps。no_ai 為是否明確停用模型。--no-ai 預設倍率 1，可指定 2，不能同時指定 --planner 或 --comfy。取得安裝依賴後不用執行 setup。
+
+## v0.3 選擇規劃模型
+
+Mac 啟動器選「AI 放大 2×」後，可選自訂本機模型、規則規劃或已設定的 llm 主機指令。自訂欄位預填 gpt-astra-6.3 和 8800，請確認服務有這個 ID 且接受請求。若該服務需要金鑰，在已設定 FRAMEWEAVE_KEY 的終端機執行。無模型服務時請選規則規劃，仍可使用 FSRCNN。
+
+CLI 的 --model 僅配合 --planner PORT 和 auto 分類。模型識別字可用英數字與 . _ : / @ + -，最多 180 字元。requested_model 記錄送出的 ID，無法證明伺服器內部實際使用哪套權重。--planner llm 仍使用主機設定的 main，不能指定其他模型。模型只會選濾鏡，不能接收照片、指定新節點或補繪。請求失敗不會切換模型。

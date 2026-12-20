@@ -66,7 +66,7 @@ frameweave run sample.mp4 runs/comfy --comfy 8188 --profile both
 
 此模式為逐幀 HTTP 往返，速度較慢。ComfyUI 會持有暫存 PNG、預覽與佇列紀錄，請使用私人實例並自行管理其暫存目錄。工具不清除共享歷史。執行中斷可能留下已送出的工作。
 
-已有本機 OpenAI 相容服務時，需支援 POST /v1/chat/completions，模型名稱為 main。可透過環境變數 FRAMEWEAVE_KEY 提供本機服務金鑰。請勿把金鑰提交到版本庫。以下連接埠僅為範例。
+已有本機 OpenAI 相容服務時，需支援 POST /v1/chat/completions，預設請求 gpt-astra-6.3，可用 --model 改為伺服器實際提供的 ID。可透過環境變數 FRAMEWEAVE_KEY 提供本機服務金鑰。請勿把金鑰提交到版本庫。以下連接埠僅為範例。
 
 ```sh
 frameweave run sample.mp4 runs/plan --planner 8800 --comfy 8188

@@ -272,7 +272,7 @@ def run(args):
     plan = args.profile
     if plan == "auto":
         plan = (
-            be.advise(args.planner, info["metrics"])
+            be.advise(args.planner, info["metrics"], args.model)
             if args.planner
             else info["profile"]
         )
@@ -291,6 +291,9 @@ def run(args):
         profile=plan,
         scale=args.scale,
         comfy=bool(args.comfy and plan in ("soft", "both")),
+        requested_model=("llm/main" if args.planner == "llm" else args.model)
+        if args.profile == "auto"
+        else None,
         planner=bool(args.planner and args.profile == "auto"),
         attempts=[],
     )
